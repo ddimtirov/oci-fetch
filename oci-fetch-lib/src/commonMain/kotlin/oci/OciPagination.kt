@@ -3,6 +3,7 @@ package oci
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.URLBuilder
+import io.ktor.http.Url
 import io.ktor.http.takeFrom
 
 /**
@@ -27,47 +28,53 @@ fun HttpResponse.nextPageUrl(
     registry: String,
     v2endpoint: String
 ): String? {
-    val link = firstLinkHeader(this) ?: return null
-    return try {
-        val base = this.call.request.url
-        URLBuilder().takeFrom(base).takeFrom(link).buildString()
-    } catch (e: Exception) {
-        // Fallback robust resolution logic in case URLBuilder fails under certain platform conditions
-        when {
-            link.startsWith("https://") || link.startsWith("http://") -> link
-            link.startsWith("/") -> "https://$registry$link"
-            link.startsWith("v2/") -> "https://$registry/$link"
-            link.startsWith("?") -> "https://$registry/v2/$v2endpoint$link"
-            else -> error("Unsupported pagination URL in Link header: $link")
-        }
-    }
+    val linkHeaders = this.headers.getAll(HttpHeaders.Link) ?: return null
+    val linkUrl = linkHeaders
+        .flatMap { linkHeader -> linkHeader.split(',') }
+        .mapNotNull { linkHeader ->
+            val segments = linkHeader.split(';').map(String::trim)
+            val link = segments.first().trim()
+            val params = segments.drop(1)
+
+            val isNextRel = params
+                .map { it.split('=', limit = 2) }
+                .filter { it.size > 1 }
+                .filter { (key, _) -> key.trim().equals("rel", ignoreCase = true) }
+                .any { (_, value) -> value.split(Regex("""[\s"]+""")).any { it.equals("next", ignoreCase = true) } }
+            if (!isNextRel) return@mapNotNull null
+
+            val isValidLink = link.startsWith("<") && link.endsWith(">")
+            if (isValidLink) link.removePrefix("<").removeSuffix(">") else null
+        }.firstOrNull() ?: return null
+
+    return resolveLinkUrl(linkUrl, registry, v2endpoint) ?: resolveFallbackUrl(this.call.request.url, linkUrl, registry)
 }
 
-private fun firstLinkHeader(response: HttpResponse): String? {
-    val linkHeaders = response.headers.getAll(HttpHeaders.Link) ?: return null
-
-    for (header in linkHeaders) {
-        val parts = header.split(',')
-        for (part in parts) {
-            val segments = part.split(';')
-            if (segments.isEmpty()) continue
-            val linkPart = segments[0].trim()
-            if (!linkPart.startsWith("<") || !linkPart.endsWith(">")) continue
-            val url = linkPart.removePrefix("<").removeSuffix(">")
-
-            // Look for rel="next" parameter
-            for (i in 1 until segments.size) {
-                val param = segments[i].trim()
-                val kv = param.split('=', limit = 2)
-                if (kv.size == 2 && kv[0].trim().equals("rel", ignoreCase = true)) {
-                    val relValue = kv[1].trim().trim('"')
-                    val rels = relValue.split(Regex("\\s+")).map { it.lowercase() }
-                    if ("next" in rels) {
-                        return url
-                    }
-                }
-            }
-        }
+private fun resolveLinkUrl(
+    linkUrl: String,
+    registry: String,
+    v2endpoint: String
+): String? =
+    when {
+        linkUrl.startsWith("https://") || linkUrl.startsWith("http://") -> linkUrl
+        linkUrl.startsWith("/") -> "https://$registry$linkUrl"
+        linkUrl.startsWith("v2/") -> "https://$registry/$linkUrl"
+        linkUrl.startsWith("?") -> "https://$registry/v2/$v2endpoint$linkUrl"
+        else -> null
     }
-    return null
+
+private fun resolveFallbackUrl(
+    requestUrl: Url,
+    linkUrl: String,
+    registry: String
+): String? {
+    val guessUrl = runCatching {
+        URLBuilder()
+            .takeFrom(requestUrl)
+            .takeFrom(linkUrl)
+            .build()
+    }.getOrNull()
+
+    val saneGuess = guessUrl?.encodedPath?.startsWith("/v2/") == true
+    return if (saneGuess) "$guessUrl" else "https://$registry/v2/$linkUrl"
 }

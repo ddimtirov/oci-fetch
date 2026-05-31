@@ -371,8 +371,10 @@ internal class OciClientImpl(private val client: HttpClient, val externallyManag
             check(visitedPages.add(nextPageUrl)) { "Detected pagination loop at $nextPageUrl" }
 
             val response = requestUrl(nextPageUrl)
-            check(response.status == HttpStatusCode.OK) { "Failed to fetch $endpoint: ${response.status}" }
             val body = response.bodyAsText()
+            check(response.status == HttpStatusCode.OK) {
+                "Failed to fetch $endpoint at $nextPageUrl: ${response.status}\n$body"
+            }
 
             val json = Json.parseToJsonElement(body).jsonObject.rethrowErrors()
             val extracted = extractStrings(json)?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()
