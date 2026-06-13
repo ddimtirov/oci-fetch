@@ -8,7 +8,7 @@ logback = "1.+"
 junit = "6.+"
 kotlincrypto-hash = "0.+"
 detekt = "2.0.0-alpha.3"
-json-schema-validator = "0.5.4"
+json-schema-validator = "0.5.5"
 testcontainers = "1.+"
 
 [libraries]
