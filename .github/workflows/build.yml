@@ -23,7 +23,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout Sources
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install Linux library headers (outside the Gradle dependencies)
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libunistring-dev
@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install Linux library headers (outside the Gradle dependencies)
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libunistring-dev
@@ -166,7 +166,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout Sources
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install libcurl via vcpkg
         run: |
