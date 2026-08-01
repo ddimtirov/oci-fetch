@@ -23,13 +23,13 @@ jobs:
       contents: write
     steps:
       - name: Checkout Sources
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install Linux library headers (outside the Gradle dependencies)
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libunistring-dev
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v5.6.0
         with:
           distribution: temurin
           java-version: 25
@@ -39,13 +39,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Sources
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install Linux library headers (outside the Gradle dependencies)
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libunistring-dev
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v5.6.0
         with:
           distribution: temurin
           java-version: 25
@@ -111,14 +111,14 @@ jobs:
 
       - name: Publish Detekt SARIF to GitHub Code Scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@v4.37.3
         with:
           sarif_file: oci-fetch-lib/build/reports/detekt/detekt.sarif
           category: detekt-lib
 
       - name: Publish Detekt SARIF to GitHub Code Scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@v4.37.3
         with:
           sarif_file: oci-fetch-cli/build/reports/detekt/detekt.sarif
           category: detekt-cli
@@ -166,7 +166,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout Sources
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install libcurl via vcpkg
         run: |
@@ -174,7 +174,7 @@ jobs:
           echo "CURL_LIBRARY=$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows" >> $env:GITHUB_ENV
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v5.6.0
         with:
           distribution: temurin
           java-version: 25
